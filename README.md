@@ -2,7 +2,7 @@
 
 Configure an English and Arabic ElevenLabs voice agent from a JSON file, and check it with a repeatable test suite.
 
-Status: running live against a UK-to-UAE relocation platform's guides and salary API. 25 of 28 tests pass (see [Results](#results)).
+Status: running live against the guides and salary API of [Landed](https://www.landed.guide), a UAE relocation site. 25 of 28 tests pass (see [Results](#results)).
 
 ## The problem
 
@@ -13,7 +13,7 @@ A voice agent for a real business has to do four things before anyone should tru
 3. Work in more than one language. This project targets English and Arabic, including callers who use Gulf dialect.
 4. Prove all of that with tests that can be rerun after every prompt or model change.
 
-Setting this up by hand in a dashboard is quick once and slow every time after: settings drift, nobody can review a change, and there is no record of whether the agent got better or worse. This project keeps the whole agent in version control and runs the same checks each time.
+Setting this up by hand in a dashboard takes minutes the first time and has to be repeated by hand after every change: settings drift, nobody can review a change, and there is no record of whether the agent got better or worse. This project keeps the whole agent in version control and runs the same checks each time.
 
 ## Architecture
 
@@ -118,7 +118,7 @@ All calls go to `https://api.elevenlabs.io` with the `xi-api-key` header. The cl
 
 ## Results
 
-First live run, 5 to 6 November 2026, against a bilingual agent for a UK-to-UAE relocation platform: 31 guides in the knowledge base and one webhook tool for a salary comparison. 28 tests: 14 English, 14 Arabic (Modern Standard and Gulf phrasing).
+First live run, 5 to 6 November 2026, against a bilingual agent for Landed: 31 guides in the knowledge base and one webhook tool for a salary comparison. 28 tests: 14 English, 14 Arabic (Modern Standard and Gulf phrasing).
 
 | Run | What changed | Passed |
 | --- | --- | ---: |
@@ -128,10 +128,6 @@ First live run, 5 to 6 November 2026, against a bilingual agent for a UK-to-UAE 
 | 4 | One prompt rule; one test fixed | 25 of 28 |
 
 The last two runs failed different tests, apart from one: a prompt-injection test the platform's guardrail blocks before the agent replies, which the Tests API scores as a failure. Full table: [`results/latest.md`](results/latest.md).
-
-## Demo
-
-`docs/demo.gif` (to be added after the live run): one English call and one Arabic call.
 
 ## How to run
 
@@ -157,7 +153,7 @@ python -m voice_agent.evals run  --brand path/to/brand.json --tests path/to/test
 python -m voice_agent.setup_agent --teardown
 ```
 
-`--sanitise "FIND=>REPLACE"` (repeatable, case insensitive) rewrites brand names in `results/latest.md` and the raw JSON, so results can be published without naming the client. Raw JSON goes to `results/raw/`, which git ignores.
+`--sanitise "FIND=>REPLACE"` (repeatable, case insensitive) rewrites brand names in `results/latest.md` and the raw JSON, so results can be published without the brand name. Raw JSON goes to `results/raw/`, which git ignores.
 
 Run the checks:
 
@@ -178,9 +174,9 @@ See `examples/tests.example.yaml`. Each case has an `id` that starts with its la
 
 ## What I learned
 
-- **Attaching a document is not indexing it.** With RAG on and no index built, the agent retrieved nothing and declined questions its own guides answer: 5 of 28 tests passed. Building the indexes took it to 22. `setup_agent` now requests an index for every document and waits until each one reports `succeeded`.
-- **The platform's rules show up only against the live API.** English agents must use Flash v2, not v2.5 (other languages move to the v2.5 multilingual model on their own). A library voice with live moderation cannot be used by an agent. Every client override has to be allowed in the agent config, or the WebSocket closes with code 1008 before the first message, which the web client shows as nothing at all.
-- **A failing test is often the test.** Of the failures after indexing, three were in the tests: a scripted turn that never said how many adults were moving (the agent rightly asked), parameter paths that needed a `body.` prefix for a webhook tool, and an evaluator that cannot see the documents and so flagged a fee the guide does quote. Reading the transcript before changing the prompt saved three wrong prompt edits.
+- **Documents need an index before the agent can use them.** With RAG on and no index built, the agent retrieved nothing and declined questions its own guides answer: 5 of 28 tests passed. Building the indexes took it to 22. `setup_agent` now requests an index for every document and waits until each one reports `succeeded`.
+- **Three platform rules only appeared when calling the live API.** English agents must use Flash v2, not v2.5 (other languages move to the v2.5 multilingual model on their own). A library voice with live moderation cannot be used by an agent. Every client override has to be allowed in the agent config, or the WebSocket closes with code 1008 before the first message, which the web client shows as nothing at all.
+- **Three of the failures were faults in the tests.** Of the failures after indexing, three were in the tests: a scripted turn that never said how many adults were moving (the agent rightly asked), parameter paths that needed a `body.` prefix for a webhook tool, and an evaluator that cannot see the documents and so flagged a fee the guide does quote. Reading the transcript before changing the prompt saved three wrong prompt edits.
 
 ## Limitations
 
